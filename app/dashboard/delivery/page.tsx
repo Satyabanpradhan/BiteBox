@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Clock3, MapPin, Phone } from "lucide-react";
 import { DashboardGate } from "@/components/DashboardGate";
+import { LiveLocationShare, stopLocationSharing } from "@/components/LiveLocationShare";
 import { getSupabaseClient } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 
@@ -61,6 +62,7 @@ function DeliveryConsole({ userId }: { userId: string }) {
   async function updateStatus(orderId: string, status: "picked_up" | "delivered") {
     setMessage("");
     try {
+      if (status === "delivered") await stopLocationSharing(orderId, false);
       const { error } = await getSupabaseClient().from("orders").update({ status }).eq("id", orderId);
       if (error) throw error;
       await loadOrders();
@@ -87,6 +89,7 @@ function DeliveryConsole({ userId }: { userId: string }) {
             ? <Button onClick={() => void updateStatus(order.id, "picked_up")}>Mark picked up</Button>
             : <Button onClick={() => void updateStatus(order.id, "delivered")}>Mark delivered</Button>}
         </div>
+        {order.status === "picked_up" && <LiveLocationShare orderId={order.id} />}
       </article>;
       })}</div>
     </section>

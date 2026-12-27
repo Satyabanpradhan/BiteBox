@@ -126,6 +126,8 @@ export default function LoginPage() {
         setMessage("An account with this email already exists. Sign in instead.");
       } else if (details.includes("user not found") || details.includes("not found")) {
         setMessage("No account was found for this email. Create a customer account first, then ask the BiteBox owner to assign the correct role.");
+      } else if (details.includes("next_public_supabase_url") || details.includes("authentication is not configured")) {
+        setMessage(error instanceof Error ? error.message : "BiteBox authentication is not configured.");
       } else if (details.includes("failed to fetch")) {
         setMessage("BiteBox could not connect right now. Check your internet connection and try again.");
       } else {
