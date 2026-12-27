@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type LoginRole = "customer" | "restaurant_admin" | "admin" | "delivery_partner";
 
@@ -145,7 +146,10 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
-      <header className="auth-header"><Link className="logo" href="/"><span className="logo-mark">B</span><span>Bite<span>Box</span></span></Link><Link href="/" className="dashboard-home-link">Back to browse</Link></header>
+      <header className="auth-header">
+        <Link className="logo" href="/"><span className="logo-mark">B</span><span>Bite<span>Box</span></span></Link>
+        <div className="auth-header-actions"><ThemeToggle /><Link href="/" className="dashboard-home-link">Back to browse</Link></div>
+      </header>
       <section className="auth-card">
         <span className="section-kicker">WELCOME TO BITEBOX</span>
         <h1>{registering ? "Create your account" : "Sign in to BiteBox"}</h1>

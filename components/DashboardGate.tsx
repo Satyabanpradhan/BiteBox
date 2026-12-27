@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type Role = "admin" | "restaurant_admin" | "delivery_partner";
 
@@ -62,7 +63,7 @@ export function DashboardGate({ role, title, children }: {
     <main className="dashboard-page">
       <header className="dashboard-header">
         <Link className="logo" href="/"><span className="logo-mark">B</span><span>Bite<span>Box</span></span></Link>
-        <div className="dashboard-nav"><span>{title}</span><button className="secondary-button" onClick={() => void signOut()}>Sign out</button></div>
+        <div className="dashboard-nav"><span>{title}</span><ThemeToggle /><button className="secondary-button" onClick={() => void signOut()}>Sign out</button></div>
       </header>
       {ready ? children(userId) : <section className="dashboard-gate">
         <h1>{message.startsWith("Checking") ? "Checking access" : "Dashboard access"}</h1>

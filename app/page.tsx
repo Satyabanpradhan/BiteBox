@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Clock3, LocateFixed, MapPin, Search, ShoppingBag, Star, Utensils } from "lucide-react";
+import { Clock3, LocateFixed, MapPin, Menu, Search, ShoppingBag, Star, Utensils, X } from "lucide-react";
 import { CartDrawer } from "@/components/CartDrawer";
 import { RestaurantCard } from "@/components/RestaurantCard";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getSupabaseClient } from "@/lib/supabase";
 import type { CartItem, DietFilters, MenuItem, Restaurant } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [cartMessage, setCartMessage] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const loadRestaurants = useCallback(async () => {
     setLoading(true);
@@ -271,11 +273,27 @@ export default function HomePage() {
               <MapPin size={17} /><span>{locationLabel || "Set your location"}</span>
             </button>
             <a className="account-link" href="/login">Sign in</a>
+            <ThemeToggle />
             <button className="header-cart" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}>
               <ShoppingBag size={17} /> Cart ({cartCount})
             </button>
+            <button
+              className="mobile-menu-toggle"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && <nav className="mobile-menu" id="mobile-navigation" aria-label="Mobile navigation">
+          <a href="#restaurants" onClick={() => setMobileMenuOpen(false)}>Browse restaurants</a>
+          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</a>
+          <a href="#offers" onClick={() => setMobileMenuOpen(false)}>Offers</a>
+          <a href="/login" onClick={() => setMobileMenuOpen(false)}>Sign in / account</a>
+        </nav>}
       </header>
 
       <section className="hero">

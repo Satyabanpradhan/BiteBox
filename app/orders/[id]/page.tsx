@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseClient } from "@/lib/supabase";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type OrderItem = { id: string; item_name: string; quantity: number; unit_price: number };
 type OrderRecord = {
@@ -68,7 +69,10 @@ export default function OrderTrackingPage({ params }: { params: Promise<{ id: st
 
   return (
     <main className="tracking-page">
-      <Link className="logo" href="/"><span className="logo-mark">B</span>Bite Box</Link>
+      <div className="tracking-header">
+        <Link className="logo" href="/"><span className="logo-mark">B</span>Bite Box</Link>
+        <ThemeToggle />
+      </div>
       <div className="tracking-card">
         <div className="eyebrow">LIVE ORDER TRACKING</div>
         <h1 className="tracking-title">Your order</h1>

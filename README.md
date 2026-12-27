@@ -23,6 +23,7 @@ components/
   CartDrawer.tsx                  # Transparent bill, checkout and group cart
   DashboardGate.tsx               # Authenticated role checks for partner pages
   RestaurantCard.tsx              # Dish cards and short video previews
+  ThemeToggle.tsx                 # Persisted light/dark theme switch
   ui/button.tsx
 lib/
   pricing.ts
@@ -66,6 +67,7 @@ No live merchant/menu feed or Supabase credentials are included. Add verified me
 ## Implemented scope
 
 - Nearby restaurant and menu search plus Under ₹150, High Protein, Pure Veg, and 15-minute delivery filters.
+- Responsive mobile navigation and a persistent light/dark mode toggle across customer, login, dashboard, and order-tracking pages.
 - PostGIS-backed radius lookup and Supabase Realtime refreshes for restaurant/menu availability.
 - Transparent per-item tax, delivery fee, and bill; no platform or packaging fee is added by the app.
 - Shared group carts with participant count, Realtime updates, and equal per-person estimated split.
