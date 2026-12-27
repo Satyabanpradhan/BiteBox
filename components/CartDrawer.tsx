@@ -16,6 +16,7 @@ type Props = {
 };
 
 type GroupCart = { id: string; share_code: string; participant_ids: string[]; name: string };
+type SavedAddress = { id: string; label: string; recipient_name: string; recipient_phone: string; address_line: string; is_default: boolean };
 type CheckoutResponse = {
   order_id: string;
   payment_method: "razorpay" | "cash";
@@ -52,6 +53,11 @@ export function CartDrawer({ open, items, onItemsChange, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+  const [checkoutName, setCheckoutName] = useState("");
+  const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [checkoutAddress, setCheckoutAddress] = useState("");
   const skipNextSync = useRef(false);
   const remoteItems = useRef(new Map<string, number>());
   const router = useRouter();
@@ -192,6 +198,42 @@ export function CartDrawer({ open, items, onItemsChange, onClose }: Props) {
       }
     })();
   }, [items, group, loadGroup]);
+
+  useEffect(() => {
+    if (!checkoutOpen) return;
+    let active = true;
+    void (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session?.user) return;
+        const { data, error } = await supabase
+          .from("customer_addresses")
+          .select("id,label,recipient_name,recipient_phone,address_line,is_default")
+          .eq("customer_id", session.user.id)
+          .order("is_default", { ascending: false });
+        if (error) {
+          if (error.code === "42P01" || error.code === "PGRST205") return;
+          throw error;
+        }
+        if (active) {
+          const addresses = (data ?? []) as SavedAddress[];
+          setSavedAddresses(addresses);
+          const preferred = addresses.find((address) => address.is_default);
+          if (preferred) {
+            setSelectedAddressId(preferred.id);
+            setCheckoutName(preferred.recipient_name);
+            setCheckoutPhone(preferred.recipient_phone);
+            setCheckoutAddress(preferred.address_line);
+          }
+        }
+      } catch (error) {
+        console.error("Could not load saved delivery addresses", error);
+      }
+    })();
+    return () => { active = false; };
+  }, [checkoutOpen]);
 
   async function startGroupOrder() {
     if (!items.length) {
@@ -374,9 +416,17 @@ export function CartDrawer({ open, items, onItemsChange, onClose }: Props) {
             </Button>
             {checkoutOpen && (
               <form className="checkout-form" onSubmit={(event) => void submitOrder(event)}>
-                <label>Your name<input name="customer_name" required maxLength={100} placeholder="Full name" /></label>
-                <label>Phone number<input name="customer_phone" required type="tel" pattern="[+]?[0-9 ()-]{8,20}" placeholder="+91 98765 43210" /></label>
-                <label>Delivery address<textarea name="delivery_address" required maxLength={500} placeholder="Flat, street, area, city" /></label>
+                {savedAddresses.length > 0 && <label>Saved delivery address<select value={selectedAddressId} onChange={(event) => {
+                  const address = savedAddresses.find((candidate) => candidate.id === event.target.value);
+                  setSelectedAddressId(address?.id ?? "");
+                  setCheckoutName(address?.recipient_name ?? "");
+                  setCheckoutPhone(address?.recipient_phone ?? "");
+                  setCheckoutAddress(address?.address_line ?? "");
+                }}><option value="">Enter a different address</option>{savedAddresses.map((address) => <option value={address.id} key={address.id}>{address.label}{address.is_default ? " ? Default" : ""}</option>)}</select></label>}
+                <label>Your name<input name="customer_name" required maxLength={100} placeholder="Full name" value={checkoutName} onChange={(event) => setCheckoutName(event.target.value)} /></label>
+                <label>Phone number<input name="customer_phone" required type="tel" pattern="[+]?[0-9 ()-]{8,20}" placeholder="+91 98765 43210" value={checkoutPhone} onChange={(event) => setCheckoutPhone(event.target.value)} /></label>
+                <label>Delivery address<textarea name="delivery_address" required maxLength={500} placeholder="Flat, street, area, city" value={checkoutAddress} onChange={(event) => setCheckoutAddress(event.target.value)} /></label>
+                <p className="checkout-address-note">Save or manage delivery addresses in <a href="/account">My account</a>.</p>
                 <label>Payment method<select name="payment_method" defaultValue="razorpay"><option value="razorpay">Razorpay (test mode)</option><option value="cash">Cash on delivery</option></select></label>
                 <Button type="submit" disabled={busy}>{busy ? "Processing..." : "Place order"} · ₹{bill.grandTotal.toFixed(2)}</Button>
               </form>

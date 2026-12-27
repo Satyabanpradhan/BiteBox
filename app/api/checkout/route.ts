@@ -129,7 +129,7 @@ export async function POST(request: Request) {
       delivery_address: address,
       payment_method: paymentMethod,
       payment_status: "pending",
-      status: "confirmed",
+      status: paymentMethod === "razorpay" ? "pending_payment" : "confirmed",
       razorpay_order_id: razorpayOrderId,
       item_total: itemTotal,
       delivery_fee: deliveryFee,

@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (userError || !user) return NextResponse.json({ error: "Your session expired. Please try again." }, { status: 401 });
     const { data: order, error: orderError } = await supabase
       .from("orders")
-      .select("id,customer_id,razorpay_order_id,payment_status,total")
+      .select("id,customer_id,razorpay_order_id,payment_status,status,total")
       .eq("id", order_id)
       .eq("customer_id", user.id)
       .single();
@@ -89,6 +89,7 @@ export async function POST(request: Request) {
 
     const { error: updateError } = await supabase.from("orders").update({
       payment_status: "paid",
+      status: order.status === "pending_payment" ? "confirmed" : order.status,
       razorpay_payment_id,
     }).eq("id", order.id);
     if (updateError) throw updateError;

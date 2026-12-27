@@ -9,7 +9,7 @@ end $$;
 
 do $$ begin
   create type public.order_status as enum (
-    'confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'delivered', 'cancelled'
+    'pending_payment', 'confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'delivered', 'cancelled'
   );
 exception when duplicate_object then null;
 end $$;
@@ -45,7 +45,7 @@ create table if not exists public.restaurants (
   delivery_fee numeric(10,2) not null default 0 check (delivery_fee >= 0),
   minimum_order numeric(10,2) not null default 0 check (minimum_order >= 0),
   is_pure_veg boolean not null default false,
-  is_active boolean not null default true,
+  is_active boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -291,6 +291,10 @@ begin
     raise exception 'Assigned user must have the delivery partner role';
   end if;
   if new.status is distinct from old.status then
+    if new.status in ('preparing', 'ready_for_pickup', 'picked_up', 'delivered')
+      and new.payment_method = 'razorpay' and new.payment_status <> 'paid' then
+      raise exception 'Razorpay orders must be paid before preparation or delivery';
+    end if;
     if new.status = 'delivered' and old.status <> 'picked_up' then
       raise exception 'An order must be picked up before it can be delivered';
     end if;

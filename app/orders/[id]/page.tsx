@@ -4,11 +4,14 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseClient } from "@/lib/supabase";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RetryPaymentButton } from "@/components/RetryPaymentButton";
 
 type OrderItem = { id: string; item_name: string; quantity: number; unit_price: number };
 type OrderRecord = {
   id: string;
   status: string;
+  payment_method: string;
+  payment_status: string;
   total: number;
   created_at: string;
   order_items: OrderItem[];
@@ -22,6 +25,7 @@ type DeliveryLocation = {
 };
 
 const progress = [
+  { key: "pending_payment", title: "Payment pending" },
   { key: "confirmed", title: "Confirmed" },
   { key: "preparing", title: "Preparing" },
   { key: "ready_for_pickup", title: "Ready for pickup" },
@@ -52,7 +56,7 @@ export default function OrderTrackingPage({ params }: { params: Promise<{ id: st
         const supabase = getSupabaseClient();
         const { data, error: queryError } = await supabase
           .from("orders")
-          .select("id,status,total,created_at,order_items(id,item_name,quantity,unit_price)")
+          .select("id,status,payment_method,payment_status,total,created_at,order_items(id,item_name,quantity,unit_price)")
           .eq("id", id)
           .single();
         if (queryError) throw queryError;
@@ -142,6 +146,7 @@ export default function OrderTrackingPage({ params }: { params: Promise<{ id: st
         {order && (
           <>
             <div className="order-status"><span className={`status-dot ${isCancelled ? "cancelled" : ""}`} />{isCancelled ? "Cancelled" : currentTitle}</div>
+            {order.status === "pending_payment" && <><p className="tracking-description">Your order will reach the restaurant after payment is confirmed.</p><RetryPaymentButton orderId={order.id} /></>}
             {!isCancelled && <div className="status-steps">{progress.map((step, index) => <div key={step.key} className={`status-step ${index <= currentIndex ? "done" : ""}`}>{step.title}</div>)}</div>}
             {order.status === "picked_up" && (
               <section className="live-tracking-panel" aria-live="polite">

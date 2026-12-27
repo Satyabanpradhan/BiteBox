@@ -31,7 +31,7 @@ function AdminConsole() {
   const [canManageRoles, setCanManageRoles] = useState(false);
   const [roleAccessChecked, setRoleAccessChecked] = useState(false);
   const [roleEmail, setRoleEmail] = useState("");
-  const [roleToAssign, setRoleToAssign] = useState<"admin" | "restaurant_admin" | "delivery_partner" | "customer">("restaurant_admin");
+  const [roleToAssign, setRoleToAssign] = useState<"restaurant_admin" | "delivery_partner" | "customer">("restaurant_admin");
   const [roleBusy, setRoleBusy] = useState(false);
   const [roleMessage, setRoleMessage] = useState("");
 
@@ -169,12 +169,11 @@ function AdminConsole() {
       </div>
       {roleMessage && <p className="dashboard-message" role="status">{roleMessage}</p>}
       {roleAccessChecked && canManageRoles && <section className="dashboard-panel">
-        <div className="panel-heading"><div><h2>Super-admin: manage account roles</h2><p>Only this configured account can assign roles. The user must already have signed up.</p></div></div>
+        <div className="panel-heading"><div><h2>Manage account roles</h2><p>The initial platform admin is configured once during setup. Assign other roles to registered accounts here.</p></div></div>
         <form className="dashboard-form role-management-form" onSubmit={(event) => void updateUserRole(event)}>
           <label>Registered account email<input type="email" required value={roleEmail} onChange={(event) => setRoleEmail(event.target.value)} placeholder="person@example.com" /></label>
           <label>Role<select value={roleToAssign} onChange={(event) => setRoleToAssign(event.target.value as typeof roleToAssign)}>
             <option value="restaurant_admin">Restaurant</option>
-            <option value="admin">Admin</option>
             <option value="delivery_partner">Delivery partner</option>
             <option value="customer">Customer</option>
           </select></label>

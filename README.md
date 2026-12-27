@@ -42,22 +42,17 @@ supabase/
 2. Copy `.env.example` to `.env.local`. Fill the Supabase URL, anon key, service-role key, `SUPER_ADMIN_EMAIL`, Nominatim contact email, and Razorpay **test** keys. Never expose service-role or Razorpay secret keys to client-side code.
    For Vercel, add the two `NEXT_PUBLIC_SUPABASE_*` values under **Project Settings → Environment Variables** for the environments you deploy, then redeploy. `.env.local` is local-only and is not uploaded to GitHub.
 3. In Supabase Authentication, enable **Anonymous Sign-Ins** (used for guest orders and group carts).
-4. Run `supabase/schema.sql` in the Supabase SQL Editor.
-   Then run `supabase/live-delivery-location.sql` there to enable secure live delivery-partner tracking.
+4. Run `supabase/schema.sql` in the Supabase SQL Editor, then run `supabase/one-time-admin.sql` to enforce one platform admin account.
+   Then run `supabase/customer-features.sql` for saved addresses and delivered-order reviews, `supabase/restaurant-approval.sql` to require admin approval for new listings, `supabase/payment-state.sql` to hold online orders until payment is captured, and `supabase/live-delivery-location.sql` for secure live delivery-partner tracking.
 5. Add your real restaurants, menu items, image/video URLs, delivery fees, coordinates, and tax rates to Supabase. Restaurant discovery deliberately does not invent listings: it uses those stored coordinates to show nearby participating restaurants.
-6. Create the super-admin account from `/login` as a customer, set `SUPER_ADMIN_EMAIL` to that account's email, and bootstrap its role once in the SQL Editor:
-   ```sql
-   update public.users set role = 'admin'
-   where id = (select id from auth.users where email = 'admin@example.com');
-   ```
-   Confirm the account email first. After that, the configured super-admin can assign roles to already-registered users in the admin dashboard. Admin role changes are server-authorized using `SUPER_ADMIN_EMAIL` and the server-only service key; never expose that key to the browser.
+6. Create the intended super-admin account from `/login` as a customer and confirm its email from Supabase. Set `SUPER_ADMIN_EMAIL` in `.env.local` to that exact address, then run `npm run bootstrap-admin`. The setup script refuses unverified accounts and refuses to replace an existing admin. Run it only after `supabase/one-time-admin.sql`; the database index also rejects a second admin. The dashboard can assign customer, restaurant, and delivery-partner roles, but cannot create or demote the platform admin. Admin email login verifies access through Supabase's sign-in link or OTP email. Never expose the service-role key to the browser.
 7. Run `npm run dev` and open `http://localhost:3000`.
 
 `RAZORPAY_KEY_ID` is returned to the browser only after an authenticated checkout request; `RAZORPAY_KEY_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` are server-only. The checkout API recalculates prices and taxes from menu records before creating an order and verifies captured payment amount and signature server-side. Test Razorpay payments in test mode only.
 
 ## Sign-in roles
 
-The BiteBox sign-in page offers customer, restaurant, and admin choices. Customers can register themselves; restaurant and admin roles must be assigned by an administrator and are verified against the Supabase profile after sign-in. Admin sign-in uses an emailed one-time code and does not create accounts. Configure the Supabase Auth email template to include `{{ .Token }}` so users receive a code rather than only a magic link. Delivery partners retain a separate sign-in link. Restaurant owners can edit their own listing and menu; platform admins can review all listings and recent orders. Only the account configured in `SUPER_ADMIN_EMAIL` can assign roles from the admin dashboard.
+The BiteBox sign-in page offers customer, restaurant, and admin choices. Customers can register themselves; restaurant and admin roles must be assigned by an administrator and are verified against the Supabase profile after sign-in. Admin sign-in uses a Supabase email link and also accepts a 6-digit code when the email template is configured for OTP. It does not create accounts. Add `http://localhost:3000/login?role=admin&magic_link=1`, `http://localhost:3000/reset-password`, and their production equivalents to Supabase Auth's allowed redirect URLs. For code-only emails, configure the Supabase Auth email template to include `{{ .Token }}`. Delivery partners retain a separate sign-in link. Restaurant owners can edit their own listing and menu; platform admins can review all listings and recent orders. Only the account configured in `SUPER_ADMIN_EMAIL` can assign roles from the admin dashboard.
 
 The app's sign-in page and error messages use BiteBox wording. To change the sender name or branding in account-confirmation emails, configure Supabase Authentication email templates and SMTP settings in the Supabase dashboard.
 
@@ -76,8 +71,10 @@ No live merchant/menu feed or Supabase credentials are included. Add verified me
 - PostGIS-backed radius lookup and Supabase Realtime refreshes for restaurant/menu availability.
 - Transparent per-item tax, delivery fee, and bill; no platform or packaging fee is added by the app.
 - Shared group carts with participant count, Realtime updates, and equal per-person estimated split.
-- Customer checkout for Razorpay test mode and cash on delivery; order tracking subscribes to Supabase Realtime.
-- Role-gated restaurant and delivery-partner workspaces, with menu/order updates protected by RLS.
+- Customer checkout for Razorpay test mode and cash on delivery; unpaid Razorpay orders remain pending and can be retried from order tracking.
+- Customer account with saved delivery addresses, recent order history, and one review per delivered order; restaurant ratings update from verified reviews.
+- Customer password reset through Supabase email verification and a protected password-update page.
+- Role-gated restaurant and delivery-partner workspaces, with menu/order updates protected by RLS; new restaurant listings require platform-admin approval.
 - Opt-in live delivery GPS tracking, scoped to the assigned customer during active deliveries.
 - Role-gated platform admin workspace for restaurant moderation and recent-order monitoring.
 - RLS-protected profile, restaurant, menu, order, order item, live-delivery-location, and group-cart tables.

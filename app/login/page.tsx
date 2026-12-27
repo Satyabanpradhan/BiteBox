@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -24,6 +24,9 @@ const ROLE_ROUTES: Record<LoginRole, string> = {
 
 export default function LoginPage() {
   const [role, setRole] = useState<LoginRole>("customer");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("role") === "admin") setRole("admin");
+  }, []);
   const [registering, setRegistering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -47,12 +50,53 @@ export default function LoginPage() {
   async function sendAdminCode(address: string) {
     const { error } = await getSupabaseClient().auth.signInWithOtp({
       email: address,
-      options: { shouldCreateUser: false },
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${window.location.origin}/login?role=admin&magic_link=1`,
+      },
     });
     if (error) throw error;
     setOtpEmail(address);
     setOtpSent(true);
-    setMessage("A one-time sign-in code has been sent to your email.");
+    setMessage("Check your email for an admin sign-in link. If the email contains a 6-digit code instead, enter it below.");
+  }
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("magic_link") !== "1") return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data: { session }, error } = await getSupabaseClient().auth.getSession();
+        if (error) throw error;
+        if (!session?.user) throw new Error("The sign-in link could not be verified. Request a new email and try again.");
+        if (active) await goToDashboard(session.user.id, "admin");
+      } catch (error) {
+        console.error("Could not complete admin email sign-in", error);
+        if (active) setMessage(error instanceof Error ? error.message : "Could not verify the admin sign-in link.");
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function requestPasswordReset() {
+    if (!email.trim()) {
+      setMessage("Enter the account email first, then request a password reset.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setMessage("If an account exists for this email, Supabase has sent a password reset link.");
+    } catch (error) {
+      console.error("Could not request password reset", error);
+      setMessage(error instanceof Error ? error.message : "Could not send a password reset email.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function resendAdminCode() {
@@ -182,10 +226,11 @@ export default function LoginPage() {
             ? <label>Email sign-in code<input name="otp" type="text" required inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} pattern="[0-9]{6}" placeholder="Enter the 6-digit code" /></label>
             : (role !== "admin" || registering) && <label>Password<input name="password" type="password" required minLength={8} autoComplete={registering ? "new-password" : "current-password"} placeholder="At least 8 characters" /></label>}
           {message && <p className="form-message" role="status">{message}</p>}
-          <Button type="submit" disabled={busy}>{busy ? "Please wait…" : registering ? "Create customer account" : role === "admin" ? otpSent ? "Verify code and sign in" : "Email me a sign-in code" : `Sign in as ${role === "restaurant_admin" ? "restaurant" : role === "delivery_partner" ? "delivery partner" : role}`}</Button>
+          <Button type="submit" disabled={busy}>{busy ? "Please wait…" : registering ? "Create customer account" : role === "admin" ? otpSent ? "Verify email code" : "Email me a sign-in link" : `Sign in as ${role === "restaurant_admin" ? "restaurant" : role === "delivery_partner" ? "delivery partner" : role}`}</Button>
         </form>
+        {!registering && role !== "admin" && <button type="button" className="auth-delivery-link" disabled={busy} onClick={() => void requestPasswordReset()}>Forgot password?</button>}
         {role === "admin" && otpSent && <div className="auth-otp-actions">
-          <button type="button" className="auth-delivery-link" disabled={busy} onClick={() => void resendAdminCode()}>Send a new code</button>
+          <button type="button" className="auth-delivery-link" disabled={busy} onClick={() => void resendAdminCode()}>Send a new sign-in email</button>
           <button type="button" className="auth-delivery-link" disabled={busy} onClick={() => { setOtpSent(false); setOtpEmail(""); setMessage(""); }}>Use a different email</button>
         </div>}
         {role === "customer" && <button className="auth-switch" onClick={() => { setRegistering((value) => !value); setMessage(""); }}>

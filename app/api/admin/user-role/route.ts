@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
-const assignableRoles = ["customer", "restaurant_admin", "delivery_partner", "admin"] as const;
+const assignableRoles = ["customer", "restaurant_admin", "delivery_partner"] as const;
 type AssignableRole = typeof assignableRoles[number];
 
 async function authorizeSuperAdmin(request: Request) {
@@ -93,6 +93,19 @@ export async function POST(request: Request) {
     }
     if (targetUser.id === currentUser.id) {
       return NextResponse.json({ error: "The super-admin account cannot change its own role here." }, { status: 400 });
+    }
+
+    const { data: targetProfile, error: targetProfileError } = await supabase
+      .from("users")
+      .select("role")
+      .eq("id", targetUser.id)
+      .maybeSingle();
+    if (targetProfileError) {
+      console.error("Could not verify target account role", targetProfileError);
+      return NextResponse.json({ error: "Could not verify the account role." }, { status: 500 });
+    }
+    if (targetProfile?.role === "admin") {
+      return NextResponse.json({ error: "The one-time platform admin role cannot be changed here." }, { status: 409 });
     }
 
     const { data: profile, error: updateError } = await supabase

@@ -272,6 +272,7 @@ export default function HomePage() {
             <button className="location-trigger" onClick={() => document.getElementById("location-input")?.focus()} aria-label="Set delivery location">
               <MapPin size={17} /><span>{locationLabel || "Set your location"}</span>
             </button>
+            <a className="account-link" href="/account">My orders</a>
             <a className="account-link" href="/login">Sign in</a>
             <ThemeToggle />
             <button className="header-cart" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}>
@@ -292,7 +293,8 @@ export default function HomePage() {
           <a href="#restaurants" onClick={() => setMobileMenuOpen(false)}>Browse restaurants</a>
           <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</a>
           <a href="#offers" onClick={() => setMobileMenuOpen(false)}>Offers</a>
-          <a href="/login" onClick={() => setMobileMenuOpen(false)}>Sign in / account</a>
+          <a href="/account" onClick={() => setMobileMenuOpen(false)}>My orders & account</a>
+          <a href="/login" onClick={() => setMobileMenuOpen(false)}>Sign in</a>
         </nav>}
       </header>
 
@@ -364,7 +366,7 @@ export default function HomePage() {
           <article><span>03</span><div className="step-icon"><Clock3 /></div><h3>Delivered fresh</h3><p>Track your order from kitchen to doorstep.</p></article>
         </div></div>
       </section>
-      <footer className="site-footer"><a className="logo" href="/"><span className="logo-mark"><Utensils size={17} /></span><span>Bite<span>Box</span></span></a><p>Good food, wherever you are.</p><a href="/login">Admin & partner sign in</a><small>© 2026 BiteBox · Restaurant availability depends on verified Supabase data.</small></footer>
+      <footer className="site-footer"><a className="logo" href="/"><span className="logo-mark"><Utensils size={17} /></span><span>Bite<span>Box</span></span></a><p>Good food, wherever you are.</p><a href="/login?role=admin">Admin sign in</a><a href="/login">Partner sign in</a><small>© 2026 BiteBox · Restaurant availability depends on verified Supabase data.</small></footer>
       <CartDrawer open={cartOpen} items={cartItems} onItemsChange={setCartItems} onClose={() => setCartOpen(false)} />
       {cartMessage && <div className="toast show" role="status">{cartMessage}</div>}
     </main>

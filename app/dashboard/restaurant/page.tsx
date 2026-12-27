@@ -92,10 +92,11 @@ function RestaurantConsole({ userId }: { userId: string }) {
         estimated_delivery_minutes: Number(form.get("delivery_minutes")),
         is_pure_veg: form.get("is_pure_veg") === "on",
         image_url: String(form.get("image_url") || "").trim() || null,
+        is_active: false,
       }).select("id").single();
       if (error) throw error;
       formElement.reset();
-      setMessage("Restaurant listing created.");
+      setMessage("Restaurant listing submitted. It will appear to customers after BiteBox admin approval.");
       await loadDashboard();
     } catch (error) {
       console.error("Could not create restaurant listing", error);
@@ -240,7 +241,7 @@ function RestaurantConsole({ userId }: { userId: string }) {
       <div className="dashboard-title-row"><div><span className="section-kicker">RESTAURANT WORKSPACE</span><h1>{restaurant?.name ?? "Set up your restaurant"}</h1><p>Manage your menu and move live orders through the kitchen.</p></div><button className="secondary-button" onClick={() => void loadDashboard()}>Refresh</button></div>
       {message && <p className="dashboard-message" role="status">{message}</p>}
       {loading && <div className="empty-state">Loading your restaurant workspace…</div>}
-      {!loading && !restaurant && <section className="dashboard-panel"><h2>Create restaurant listing</h2><p>Use the restaurant's real address and coordinates so nearby customers can find it.</p>
+      {!loading && !restaurant && <section className="dashboard-panel"><h2>Create restaurant listing</h2><p>Use the restaurant's real address and coordinates. New listings stay hidden until BiteBox admin approval.</p>
         <form className="dashboard-form dashboard-form-grid" onSubmit={(event) => void createRestaurant(event)}>
           <label>Restaurant name<input name="name" required maxLength={120} /></label>
           <label>Description<input name="description" maxLength={500} /></label>
