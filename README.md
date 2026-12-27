@@ -37,25 +37,25 @@ supabase/
 ## Local setup
 
 1. Use Node.js 20.9 or newer and run `npm install`.
-2. Copy `.env.example` to `.env.local`. Fill the Supabase URL, anon key, service-role key, Nominatim contact email, and Razorpay **test** keys. Never expose service-role or Razorpay secret keys to client-side code.
+2. Copy `.env.example` to `.env.local`. Fill the Supabase URL, anon key, service-role key, `SUPER_ADMIN_EMAIL`, Nominatim contact email, and Razorpay **test** keys. Never expose service-role or Razorpay secret keys to client-side code.
 3. In Supabase Authentication, enable **Anonymous Sign-Ins** (used for guest orders and group carts).
 4. Run `supabase/schema.sql` in the Supabase SQL Editor.
 5. Add your real restaurants, menu items, image/video URLs, delivery fees, coordinates, and tax rates to Supabase. Restaurant discovery deliberately does not invent listings: it uses those stored coordinates to show nearby participating restaurants.
-6. Create partner accounts from `/login`, then assign roles as a trusted administrator in the SQL Editor:
+6. Create the super-admin account from `/login` as a customer, set `SUPER_ADMIN_EMAIL` to that account's email, and bootstrap its role once in the SQL Editor:
    ```sql
-   update public.users set role = 'restaurant_admin'
-   where id = (select id from auth.users where email = 'restaurant@example.com');
-
-   update public.users set role = 'delivery_partner'
-   where id = (select id from auth.users where email = 'courier@example.com');
-
    update public.users set role = 'admin'
    where id = (select id from auth.users where email = 'admin@example.com');
    ```
-   For an existing database, run `supabase/add-admin-role.sql` by itself first, then rerun `supabase/schema.sql`. Create the admin account through `/login` before assigning its role. Role changes must be made by a trusted administrator in the SQL Editor; never allow public users to set their own role.
+   Confirm the account email first. After that, the configured super-admin can assign roles to already-registered users in the admin dashboard. Admin role changes are server-authorized using `SUPER_ADMIN_EMAIL` and the server-only service key; never expose that key to the browser.
 7. Run `npm run dev` and open `http://localhost:3000`.
 
 `RAZORPAY_KEY_ID` is returned to the browser only after an authenticated checkout request; `RAZORPAY_KEY_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` are server-only. The checkout API recalculates prices and taxes from menu records before creating an order and verifies captured payment amount and signature server-side. Test Razorpay payments in test mode only.
+
+## Sign-in roles
+
+The BiteBox sign-in page offers customer, restaurant, and admin choices. Customers can register themselves; restaurant and admin roles must be assigned by an administrator and are verified against the Supabase profile after sign-in. Admin sign-in uses an emailed one-time code and does not create accounts. Configure the Supabase Auth email template to include `{{ .Token }}` so users receive a code rather than only a magic link. Delivery partners retain a separate sign-in link. Restaurant owners can edit their own listing and menu; platform admins can review all listings and recent orders. Only the account configured in `SUPER_ADMIN_EMAIL` can assign roles from the admin dashboard.
+
+The app's sign-in page and error messages use BiteBox wording. To change the sender name or branding in account-confirmation emails, configure Supabase Authentication email templates and SMTP settings in the Supabase dashboard.
 
 ## Location and data notes
 
